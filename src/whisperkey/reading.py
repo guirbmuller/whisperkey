@@ -117,6 +117,17 @@ def _strip_quotes(text: str) -> str:
     return "\n".join(lines)
 
 
+def _strip_containers(text: str) -> str:
+    text = re.sub(
+        r"^ {0,3}:::[ \t]*(note|tip|info|warning|danger|caution|important)(?:[ \t]+(\S.*))?[ \t]*$",
+        lambda match: f"{match[1].capitalize()}:"
+        + (f" {match[2].strip()}" if match[2] else ""),
+        text,
+        flags=re.I | re.M,
+    )
+    return re.sub(r"^ {0,3}:::[ \t]*(?:\n|$)", "", text, flags=re.M)
+
+
 def decode_text(data: bytes) -> str:
     """Decode text bytes using BOM detection, UTF-8, or the system code page."""
     if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
@@ -245,6 +256,7 @@ def _clean_markup(text: str) -> str:
     text = re.sub(r"(</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?)\n[ \t]*>", r"\1>", text)
     # Expose quoted table rows before table detection, while alert markers are literal.
     text = _strip_quotes(text)
+    text = _strip_containers(text)
     text = _read_tables(text)
     # Strip closing hashes before inline markup or entities can expose literal hashes.
     # Keep the opener until list cleanup so heading text cannot become another block.

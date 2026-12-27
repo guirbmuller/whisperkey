@@ -255,6 +255,25 @@ def test_clean_keeps_heading_text_and_literal_markers():
     assert clean("--\n-_*\nleft --- right\n***bold***") == "--\n-_*\nleft --- right\nbold"
 
 
+def test_clean_reads_docusaurus_container_labels_and_drops_their_closers():
+    assert sentences(clean(":::tip\nUse it.\n:::")) == ["Tip:", "Use it."]
+    for kind in ("note", "tip", "info", "warning", "danger", "caution", "important"):
+        assert clean(f":::{kind} Use this\nRead it.\n:::") == (
+            f"{kind.capitalize()}: Use this\nRead it."
+        )
+
+
+def test_clean_reads_spaced_containers_and_preserves_following_prose():
+    assert clean("::: tip  \r\nTry it.\r\n:::  \r\nNext.") == "Tip:\nTry it.\nNext."
+    assert clean("  :::WARNING **Check this**\nBody.\n  :::") == "Warning: Check this\nBody."
+
+
+def test_clean_keeps_inline_and_unknown_docusaurus_markers():
+    assert clean(":::tipper") == ":::tipper"
+    assert clean("Inline :::tip stays.") == "Inline :::tip stays."
+    assert clean(":::custom title\nKeep this.") == ":::custom title\nKeep this."
+
+
 def test_clean_reads_reference_links_without_their_definitions():
     assert clean("see [docs][1] now\n\n[1]: https://x.com") == "see docs now"
     raw = (
