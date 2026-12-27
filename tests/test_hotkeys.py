@@ -164,3 +164,16 @@ def test_bind_uses_defaults_for_bad_required_keys_and_disables_bad_optional_keys
     assert cfg.tts_prev_key == ""
     warnings = capsys.readouterr().out
     assert all(f"[warning] {name}" in warnings for name in ("hotkey", "lang_key", "tts_prev_key"))
+
+
+def test_protects_typing_and_everyday_shortcuts():
+    for key in ("shift+a", "shift+9", "shift+İ", "ctrl+c", "CTRL+V", "ctrl+x", "ctrl+z",
+                "alt+tab", "alt+f4"):
+        assert check_hotkey(key), key
+    for key in ("ctrl+space", "shift+f4", "ctrl+shift+a", "alt+f9"):
+        assert check_hotkey(key) is None, key
+
+
+def test_paste_keys_use_the_same_modifier_order_as_the_talk_key():
+    assert check_hotkey("ctrl+shift+f9", "Shift + Ctrl + F9")
+    assert check_hotkey("ctrl+shift+f9", "shift+insert") is None

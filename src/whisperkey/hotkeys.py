@@ -67,7 +67,7 @@ def split_hotkey(hotkey: str) -> tuple[list[str], str]:
     return mods, (rest[-1] if rest else "")
 
 
-def check_hotkey(hotkey: str) -> str | None:
+def check_hotkey(hotkey: str, paste_keys: str = "") -> str | None:
     """Is the shortcut safe? If not, return the reason.
 
     The talk key is suppressed globally, so a bare typing or editing key
@@ -91,6 +91,15 @@ def check_hotkey(hotkey: str) -> str | None:
     printable = len(original) == 1 and original.isprintable()
     if not mods and (printable or main in {"space", "enter", "tab", "backspace"}):
         return f"'{main}' alone will not do - it gets swallowed while typing, add a modifier"
+    if set(mods) == {"shift"}:
+        key = next(p.strip() for p in hotkey.split("+") if p.strip().lower() not in MODIFIERS)
+        if len(key) == 1 and key.isprintable():
+            return "Shift with a printable key prevents normal typing"
+    shortcut = format_hotkey(parts)
+    if shortcut in {"ctrl+c", "ctrl+v", "ctrl+x", "ctrl+z", "alt+tab", "alt+f4"}:
+        return f"'{shortcut}' is used for editing or switching and closing windows"
+    if paste_keys and shortcut == format_hotkey(p.strip().lower() for p in paste_keys.split("+")):
+        return "the talk key must differ from the paste shortcut"
     return None
 
 
