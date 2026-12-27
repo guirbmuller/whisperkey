@@ -155,3 +155,23 @@ def test_retry_row_is_visible_only_while_a_recording_is_waiting(monkeypatch):
 def test_set_tooltip_updates_the_icon(tray, text, expected):
     tray.set_tooltip(text)
     assert tray._icon.title == expected
+
+
+def test_language_menu_tracks_settings_outside_the_short_list(tray, monkeypatch):
+    def menu(*items):
+        return items
+
+    menu.SEPARATOR = None
+    module = tray._menu.__globals__
+    monkeypatch.setitem(module, "Menu", menu)
+    monkeypatch.setitem(module, "MenuItem", lambda text, action, **kw: (text, action, kw))
+    tray.app = SimpleNamespace(cfg=SimpleNamespace(language="uk"), set_language=Mock())
+    submenu = next(row[1] for row in tray._menu() if row and row[0] == "Language")
+    for code in ("uk", "vi", "tr", "auto"):
+        tray.app.cfg.language = code
+        entries = list(submenu[0]())
+        selected = [row for row in entries if row[2]["checked"](row)]
+        assert len(selected) == 1
+        assert len(entries) == len(module["LANGS"]) + int(code in {"uk", "vi"})
+        selected[0][1](None, None)
+        tray.app.set_language.assert_called_with(code)
