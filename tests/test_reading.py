@@ -959,3 +959,18 @@ def test_leading_horizontal_rule_and_non_leading_dashes_keep_text():
     # A later chapter starting with --- must not be stripped as front matter.
     later_chapter = "# One\n\nBody.\n\n---\nkey: val\n---\n\nEnd."
     assert "key:" in " ".join(body for _title, body in chapters(later_chapter))
+
+
+@pytest.mark.parametrize("text", [
+    "Am 3. Oktober ist frei.", "29. Ekim 1923 günü.", "1. März.", "23. Nisan 1920.",
+    "Am 2. Mai.", "31. Aralık.",
+])
+def test_ordinals_before_months(text):
+    assert sentences(text + " Next.") == [text, "Next."]
+
+
+def test_month_rule_needs_a_day_and_a_complete_month_name_on_the_same_line():
+    assert sentences("It is 3. That is all.") == ["It is 3.", "That is all."]
+    assert sentences("3. Oktoberfest") == ["3.", "Oktoberfest"]
+    assert sentences("123. Oktober") == ["123.", "Oktober"]
+    assert sentences("3.\nOktober") == ["3.", "Oktober"]

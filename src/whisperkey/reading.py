@@ -376,6 +376,10 @@ _ABBREVIATIONS = {
 }
 # Like "no.", these also end ordinary sentences, so they only count before a number.
 _NUMBER_ABBREVIATIONS = {"p.", "pp.", "vol.", "ch.", "sec."}
+_MONTH_NAME = re.compile(
+    r"(?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|"
+    r"Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık)\b", re.I,
+)
 _DOTTED_ABBREVIATION = re.compile(r"(?:[A-Za-z]\.){2,}")
 _CLOSERS = "\"'”’)]}"
 
@@ -404,6 +408,12 @@ def sentences(text: str) -> list[str]:
                     or (lower == "no." and before_number)
                     # A closing quote or bracket after the full stop ends the reference.
                     or (lower in _NUMBER_ABBREVIATIONS and before_number and token.group().endswith("."))
+                    or (
+                        1 <= len(word[:-1]) <= 2
+                        and word[:-1].isdigit()
+                        and token.group().endswith(".")
+                        and _MONTH_NAME.match(line[token.end():].lstrip())
+                    )
                     # Ordinals like "5. sınıf" continue before a lowercase word.
                     or (
                         word[:-1].isdigit()
