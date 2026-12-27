@@ -959,3 +959,18 @@ def test_leading_horizontal_rule_and_non_leading_dashes_keep_text():
     # A later chapter starting with --- must not be stripped as front matter.
     later_chapter = "# One\n\nBody.\n\n---\nkey: val\n---\n\nEnd."
     assert "key:" in " ".join(body for _title, body in chapters(later_chapter))
+
+
+@pytest.mark.parametrize("text", [
+    "She has a Ph.D. in physics.", "Mt. Everest is high.", "Lt. Green met Capt. Brown.",
+    "Sra. Lopez and Mme. Renard.", "It opened on Jan. 5 in Paris.",
+    "Das ist d. h. gut.", "Das ist z. B. einfach.", "usw. und mehr",
+])
+def test_abbreviations_in_prose(text):
+    assert sentences(text) == [text]
+
+
+def test_months_and_german_abbreviations_preserve_boundaries():
+    assert sentences("It was Jan. Then Feb.") == ["It was Jan.", "Then Feb."]
+    assert sentences("Brot usw. Dann Tee.") == ["Brot usw.", "Dann Tee."]
+    assert sentences("d.\nh. gut.") == ["d.", "h.", "gut."]

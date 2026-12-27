@@ -372,10 +372,14 @@ def _clean_markup(text: str) -> str:
 _ABBREVIATIONS = {
     "e.g.", "i.e.", "etc.", "vs.", "dr.", "mr.", "mrs.", "vb.", "örn.",
     "prof.", "jr.", "sr.", "st.", "inc.", "ltd.", "approx.", "fig.",
-    "doç.", "bkz.", "yy.", "sn.",
+    "doç.", "bkz.", "yy.", "sn.", "ph.d.", "mt.", "lt.", "capt.", "sra.", "mme.",
 }
 # Like "no.", these also end ordinary sentences, so they only count before a number.
-_NUMBER_ABBREVIATIONS = {"p.", "pp.", "vol.", "ch.", "sec."}
+_NUMBER_ABBREVIATIONS = {
+    "p.", "pp.", "vol.", "ch.", "sec.", "jan.", "feb.", "mar.", "apr.", "jun.", "jul.",
+    "aug.", "sep.", "sept.", "oct.", "nov.", "dec.",
+}
+_SPACED_ABBREVIATION = re.compile(r"(?<!\S)(?:z\.[ \t]+B\.|d\.[ \t]+h\.)(?=\s|$)")
 _DOTTED_ABBREVIATION = re.compile(r"(?:[A-Za-z]\.){2,}")
 _CLOSERS = "\"'”’)]}"
 
@@ -388,6 +392,8 @@ def sentences(text: str) -> list[str]:
     # A line break still ends a sentence, even after an abbreviation.
     for line in text.splitlines():
         start = 0
+        joined = {end for m in _SPACED_ABBREVIATION.finditer(line)
+                  for end in (m.start() + 2, m.end())}
         for token in re.finditer(r"\S+", line):
             word = token.group().rstrip(_CLOSERS)
             if not word or word[-1] not in ".!?:;…":
@@ -401,6 +407,8 @@ def sentences(text: str) -> list[str]:
                 before_number = re.match(r"\d", line[token.end():].lstrip())
                 if (
                     lower in _ABBREVIATIONS
+                    or token.end() in joined
+                    or (lower == "usw." and line[token.end():].lstrip()[:1].islower())
                     or (lower == "no." and before_number)
                     # A closing quote or bracket after the full stop ends the reference.
                     or (lower in _NUMBER_ABBREVIATIONS and before_number and token.group().endswith("."))
